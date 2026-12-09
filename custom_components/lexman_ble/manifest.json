@@ -4,17 +4,14 @@
   "bluetooth": [
     {
       "local_name": "CCT smart bulb"
-    },
-    {
-      "service_uuid": "0000a100-0000-1000-8000-00805f9b34fb"
     }
   ],
   "codeowners": ["@ajvlc"],
   "config_flow": true,
   "connectivity": ["bluetooth"],
-  "dependencies": ["bluetooth"],
+  "dependencies": ["bluetooth_adapters"],
   "documentation": "https://github.com/ajvlc/lexman-ble-ha",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/ajvlc/lexman-ble-ha/issues",
-  "version": "1.0.1"
+  "version": "1.0.2"
 }
