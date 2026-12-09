@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 import logging
 
@@ -39,7 +40,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
             f"No connectable Bluetooth device found for {address}; check the adapter or ESPHome proxy"
         )
 
-    bulb = LexmanBulb(ble_device)
+    domain_data = hass.data.setdefault(DOMAIN, {})
+    connection_lock = domain_data.get("_connection_lock")
+    if connection_lock is None:
+        connection_lock = asyncio.Lock()
+        domain_data["_connection_lock"] = connection_lock
+
+    bulb = LexmanBulb(ble_device, connection_lock)
 
     async def async_update_data():
         try:
