@@ -1,0 +1,24 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a Lexman CCT bulb",
+        "description": "Enter the Bluetooth address shown by Home Assistant.",
+        "data": {
+          "address": "Bluetooth address",
+          "name": "Name"
+        }
+      },
+      "bluetooth_confirm": {
+        "title": "Lexman CCT bulb found",
+        "description": "Add {name} to Home Assistant?"
+      }
+    },
+    "error": {
+      "invalid_address": "Enter a valid Bluetooth MAC address."
+    },
+    "abort": {
+      "already_configured": "This bulb is already configured."
+    }
+  }
+}

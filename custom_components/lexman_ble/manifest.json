@@ -1,0 +1,17 @@
+{
+  "domain": "lexman_ble",
+  "name": "Lexman BLE CCT",
+  "bluetooth": [
+    {
+      "local_name": "CCT smart bulb",
+      "service_uuid": "0000a100-0000-1000-8000-00805f9b34fb"
+    }
+  ],
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["bluetooth"],
+  "documentation": "https://github.com/davidsmfreire/lexman-ble",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/davidsmfreire/lexman-ble/issues",
+  "version": "1.0.0"
+}
