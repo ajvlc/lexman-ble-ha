@@ -8,6 +8,7 @@ import logging
 
 from bleak import BleakError
 from homeassistant.components import bluetooth
+from homeassistant.components.bluetooth.match import ADDRESS, BluetoothCallbackMatcher
 from homeassistant.components.light import (
     ATTR_BRIGHTNESS,
     ATTR_COLOR_TEMP_KELVIN,
@@ -47,6 +48,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         domain_data["_connection_lock"] = connection_lock
 
     bulb = LexmanBulb(ble_device, connection_lock)
+
+    def _async_update_ble(service_info, _change) -> None:
+        """Refresh the BLEDevice path from Home Assistant's advertisement cache."""
+        bulb.set_ble_device(service_info.device)
+
+    entry.async_on_unload(
+        bluetooth.async_register_callback(
+            hass,
+            _async_update_ble,
+            BluetoothCallbackMatcher({ADDRESS: address}),
+            bluetooth.BluetoothScanningMode.PASSIVE,
+        )
+    )
+    entry.async_on_unload(bulb.stop)
 
     async def async_update_data():
         try:
