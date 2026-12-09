@@ -9,5 +9,5 @@
   "documentation": "https://github.com/ajvlc/lexman-ble-ha",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/ajvlc/lexman-ble-ha/issues",
-  "version": "2.0.3"
+  "version": "2.1.0"
 }
