@@ -51,7 +51,9 @@ def _decode_response(data: bytes, kind: int) -> int | None:
 class LexmanBulb:
     """Own the short BLE sessions used to control and query the bulb."""
 
-    def __init__(self, device: BLEDevice) -> None:
+    def __init__(
+        self, device: BLEDevice, connection_lock: asyncio.Lock | None = None
+    ) -> None:
         self.device = device
         self.state: dict[str, int | bool | None] = {
             "power": None,
@@ -59,6 +61,7 @@ class LexmanBulb:
             "temperature": None,
         }
         self._lock = asyncio.Lock()
+        self._connection_lock = connection_lock or asyncio.Lock()
 
     async def _command(self, client: BleakClient, kind: int, value: int | None = None):
         """Send one request and wait for its response notification."""
@@ -80,21 +83,22 @@ class LexmanBulb:
     async def _session(self, commands: list[tuple[int, int | None]]) -> list[int | None]:
         """Run commands through Home Assistant's Bluetooth-discovered device."""
         async with self._lock:
-            client = await establish_connection(
-                BleakClientWithServiceCache,
-                self.device,
-                name="Lexman CCT bulb",
-                timeout=15.0,
-            )
-            try:
-                services = client.services
-                if services.get_characteristic(WRITE_CHAR_UUID) is None:
-                    raise RuntimeError("Lexman write characteristic not found")
-                if services.get_characteristic(READ_CHAR_UUID) is None:
-                    raise RuntimeError("Lexman notification characteristic not found")
-                return [await self._command(client, kind, value) for kind, value in commands]
-            finally:
-                await client.disconnect()
+            async with self._connection_lock:
+                client = await establish_connection(
+                    BleakClientWithServiceCache,
+                    self.device,
+                    name="Lexman CCT bulb",
+                    timeout=15.0,
+                )
+                try:
+                    services = client.services
+                    if services.get_characteristic(WRITE_CHAR_UUID) is None:
+                        raise RuntimeError("Lexman write characteristic not found")
+                    if services.get_characteristic(READ_CHAR_UUID) is None:
+                        raise RuntimeError("Lexman notification characteristic not found")
+                    return [await self._command(client, kind, value) for kind, value in commands]
+                finally:
+                    await client.disconnect()
 
     async def refresh(self) -> dict[str, int | bool | None]:
         """Read power, brightness, and color temperature."""
