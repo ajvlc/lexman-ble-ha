@@ -54,8 +54,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         update_method=async_update_data,
         update_interval=SCAN_INTERVAL,
     )
-    await coordinator.async_config_entry_first_refresh()
     async_add_entities([LexmanLight(entry, bulb, coordinator)])
+    refresh_task = hass.async_create_task(coordinator.async_refresh())
+    entry.async_on_unload(refresh_task.cancel)
 
 
 class LexmanLight(LightEntity):
@@ -64,6 +65,7 @@ class LexmanLight(LightEntity):
     _attr_has_entity_name = True
     _attr_name = None
     _attr_supported_color_modes = {ColorMode.COLOR_TEMP}
+    _attr_color_mode = ColorMode.COLOR_TEMP
 
     def __init__(self, entry: ConfigEntry, bulb: LexmanBulb, coordinator) -> None:
         self._entry = entry
