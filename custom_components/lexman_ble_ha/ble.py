@@ -7,6 +7,7 @@ from collections.abc import Callable
 
 from bleak import BleakClient
 from bleak.backends.device import BLEDevice
+from bleak_retry_connector import BleakClientWithServiceCache, establish_connection
 
 from .const import (
     DEVICE_TEMP_MAX,
@@ -79,13 +80,21 @@ class LexmanBulb:
     async def _session(self, commands: list[tuple[int, int | None]]) -> list[int | None]:
         """Run commands through Home Assistant's Bluetooth-discovered device."""
         async with self._lock:
-            async with BleakClient(self.device, timeout=15.0) as client:
+            client = await establish_connection(
+                BleakClientWithServiceCache,
+                self.device,
+                name="Lexman CCT bulb",
+                timeout=15.0,
+            )
+            try:
                 services = client.services
                 if services.get_characteristic(WRITE_CHAR_UUID) is None:
                     raise RuntimeError("Lexman write characteristic not found")
                 if services.get_characteristic(READ_CHAR_UUID) is None:
                     raise RuntimeError("Lexman notification characteristic not found")
                 return [await self._command(client, kind, value) for kind, value in commands]
+            finally:
+                await client.disconnect()
 
     async def refresh(self) -> dict[str, int | bool | None]:
         """Read power, brightness, and color temperature."""
