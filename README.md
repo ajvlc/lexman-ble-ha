@@ -1,24 +1,21 @@
-# Lexman BLE CCT HA for Home Assistant
+# Lexman BLE — adaptación compatible
 
-An experimental custom integration for Lexman CCT bulbs that advertise as `CCT smart bulb`. It uses Home Assistant's built-in Bluetooth stack and Python's `bleak` package; it does not install the older `lexman-ble` PyPI library.
+Adaptación de la integración original de [davidsmfreire/lexman-ble](https://github.com/davidsmfreire/lexman-ble) para evitar que Home Assistant tenga que resolver `lexman-ble==0.1.0` y `bluetooth-data-tools==1.20.0`.
 
-This integration uses the Home Assistant domain `lexman_ble_ha`, so it can be installed alongside davidsmfreire's integration without replacing its `custom_components/lexman_ble` files. The protocol constants and command layout were adapted from the MIT-licensed [lexman-ble project](https://github.com/davidsmfreire/lexman-ble). It has not yet been validated against a physical bulb.
+La integración conserva el descubrimiento Bluetooth por el nombre `CCT smart bulb` y la lógica BLE de la implementación original. La biblioteca de protocolo va incluida en `custom_components/lexman_ble/vendor`; no necesita instalar el paquete PyPI `lexman-ble` ni `bluetooth-data-tools`.
 
-## Install
+## Instalación manual de prueba
 
-1. Install this repository through HACS, or copy `custom_components/lexman_ble_ha` into the Home Assistant configuration folder.
-2. Restart Home Assistant.
-3. Open **Settings → Devices & services → Add integration** and search for **Lexman BLE CCT HA**. If discovery appears, select the discovered bulb; otherwise enter its Bluetooth address.
-4. Ensure Home Assistant Bluetooth is enabled and a connectable Bluetooth adapter or ESPHome Bluetooth proxy is in range.
+1. Haz una copia de seguridad de `config/custom_components/lexman_ble` si existe.
+2. Sustituye `config/custom_components/lexman_ble` por la carpeta `custom_components/lexman_ble` de este paquete.
+3. Elimina `config/custom_components/lexman_ble_ha` si tienes instalada también la integración nueva, para evitar dos integraciones Lexman simultáneas.
+4. Reinicia Home Assistant.
+5. En **Ajustes → Dispositivos y servicios**, elimina la integración Lexman anterior y vuelve a añadir **LexmanBLE**. Debería ofrecer el dispositivo detectado `CCT smart bulb`.
 
-## Supported controls
+La primera conexión activa puede tardar varios segundos. Si no conecta, comprueba que Home Assistant (o el proxy ESPHome) puede conectarse a la bombilla y que no está ocupada por la app Enki u otro controlador.
 
-- On/off
-- Brightness
-- White color temperature (2700–6500 K)
+## Estado de validación
 
-Some Bluetooth proxies can receive advertisements but cannot establish active connections; those setups will not control this bulb. If the bulb is paired or connected to the Enki app or another controller, disconnect it before testing.
+Se ha comprobado localmente la estructura, los manifiestos JSON, las importaciones y la sintaxis Python. La comunicación física con la bombilla solo se puede confirmar al instalarlo en tu Home Assistant y probarla allí.
 
-## Validation status
-
-The supplied BLE advertisement confirms the device name and advertised service used for discovery. The GATT UUIDs and command format come from the reference project. A successful connection, characteristic lookup, notification response, and physical light change still need confirmation on the actual Home Assistant host and bulb.
+El código original está bajo licencia MIT; se conserva el aviso en `LICENSE`.
