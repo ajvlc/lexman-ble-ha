@@ -17,6 +17,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .const import DEVICE_TIMEOUT, DOMAIN, UPDATE_SECONDS
 from .models import LexmanCCTSmartBulbData
 from .vendor import BLEAK_EXCEPTIONS, LexmanCCTSmartBulb
+from .vendor.exceptions import CharacteristicMissingError
 
 PLATFORMS: list[Platform] = [Platform.LIGHT]
 
@@ -57,7 +58,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         """Update the device state."""
         try:
             await smart_bulb.update()
-        except BLEAK_EXCEPTIONS as ex:
+        except (*BLEAK_EXCEPTIONS, TimeoutError, CharacteristicMissingError) as ex:
             raise UpdateFailed(str(ex)) from ex
 
     startup_event = asyncio.Event()
@@ -73,18 +74,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     try:
         await coordinator.async_config_entry_first_refresh()
-    except ConfigEntryNotReady:
-        cancel_first_update()
-        raise
-
-    try:
         async with asyncio.timeout(DEVICE_TIMEOUT):
             await startup_event.wait()
     except TimeoutError as ex:
+        await smart_bulb.stop()
         raise ConfigEntryNotReady(
             "Unable to communicate with the device; "
             f"Try moving the Bluetooth adapter closer to {smart_bulb.name}"
         ) from ex
+    except BaseException:
+        await smart_bulb.stop()
+        raise
     finally:
         cancel_first_update()
 
@@ -92,7 +92,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entry.title, smart_bulb, coordinator
     )
 
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    try:
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    except BaseException:
+        hass.data[DOMAIN].pop(entry.entry_id, None)
+        await smart_bulb.stop()
+        raise
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
 
     async def _async_stop(event: Event) -> None:

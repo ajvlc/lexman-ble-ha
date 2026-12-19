@@ -1,6 +1,5 @@
 from copy import deepcopy
 from enum import Enum
-import warnings
 import re
 
 READ_CHAR_UUID: str = "0000a102-1115-1000-0001-617573746f6d"
@@ -124,7 +123,6 @@ class CctSmartBulbCommandInstance:
             expected_response = _hex_string_formatting(template, self._value)
             if _response == expected_response:
                 return True, self._value
-            warnings.warn(f"Expected: {expected_response}, got: {_response}")
             return False, None
 
         if "{" in template:

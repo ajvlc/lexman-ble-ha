@@ -16,6 +16,7 @@ from homeassistant.const import CONF_ADDRESS
 
 from .const import DOMAIN, LOCAL_NAMES
 from .vendor import BLEAK_EXCEPTIONS, LexmanCCTSmartBulb
+from .vendor.exceptions import CharacteristicMissingError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -59,19 +60,20 @@ class LexmanBleConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
             led_ble = LexmanCCTSmartBulb(discovery_info.device)
             try:
                 await led_ble.update()
-            except BLEAK_EXCEPTIONS:
+            except (*BLEAK_EXCEPTIONS, TimeoutError, CharacteristicMissingError):
                 errors["base"] = "cannot_connect"
             except Exception:
                 _LOGGER.exception("Unexpected error")
                 errors["base"] = "unknown"
             else:
-                await led_ble.stop()
                 return self.async_create_entry(
                     title=local_name or discovery_info.address,
                     data={
                         CONF_ADDRESS: discovery_info.address,
                     },
                 )
+            finally:
+                await led_ble.stop()
 
         if discovery := self._discovery_info:
             self._discovered_devices[discovery.address] = discovery
